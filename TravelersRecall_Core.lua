@@ -4,6 +4,7 @@ TravelersRecall.searchText = TravelersRecall.searchText or ""
 TravelersRecall.cooldowns = TravelersRecall.cooldowns or {}
 
 local FRIEND_LOCATION_NAME = "Teleport to Friend"
+local GUILD_HOUSE_LOCATION_NAME = "Guild House"
 local COOLDOWN_PREFIX = "Traveler's Recall: cooldown remaining "
 local COOLDOWN_REQUEST_DELAY = 1.5
 local COOLDOWN_SUPPRESS_TIME = 3
@@ -104,6 +105,15 @@ end
 
 local function IsFriendLocation(data)
     return data ~= nil and data.name == FRIEND_LOCATION_NAME
+end
+
+local function IsGuildHouseLocation(data)
+    return data ~= nil and data.name == GUILD_HOUSE_LOCATION_NAME
+end
+
+-- Always listed at the top, so these can't be favourites.
+local function IsPinnedLocation(data)
+    return IsFriendLocation(data) or IsGuildHouseLocation(data)
 end
 
 -- Seconds left on a location's cooldown, as last reported by the server.
@@ -256,6 +266,8 @@ TravelersRecall.Core = {
     StoreLocation = StoreLocation,
     RemoveLocation = RemoveLocation,
     IsFriendLocation = IsFriendLocation,
+    IsGuildHouseLocation = IsGuildHouseLocation,
+    IsPinnedLocation = IsPinnedLocation,
     GetCooldownRemaining = GetCooldownRemaining,
     GetAvailability = GetAvailability,
     ParseDuration = ParseDuration,

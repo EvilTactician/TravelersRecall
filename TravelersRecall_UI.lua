@@ -11,6 +11,15 @@ local GROUP_FAVOURITES = "Favourites"
 local FAVOURITE_TEXTURE = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
 local HIGHLIGHT_TEXTURE = "Interface\\QuestFrame\\UI-QuestTitleHighlight"
 
+-- The guild's tabard, drawn like the stock guild bank does: GetGuildTabardFileNames returns an upper
+-- and a lower file for the background, emblem and border. The right half of each file is the left
+-- side of the tabard, mirrored for the right side; the lower part is half as tall as the upper one.
+local ICON_SIZE = 18
+local TABARD_LAYERS = { "BACKGROUND", "ARTWORK", "BORDER" }
+local TABARD_WIDTH = ICON_SIZE / 2
+local TABARD_UPPER_HEIGHT = ICON_SIZE * 2 / 3
+local TABARD_LOWER_HEIGHT = ICON_SIZE / 3
+
 local COLOR_NORMAL = { 1, 1, 1 }
 local COLOR_CAPITAL = { 1, 0.82, 0 }
 local COLOR_UNAVAILABLE = { 0.5, 0.5, 0.5 }
@@ -113,6 +122,60 @@ local function GetDB()
     return TravelersRecall.Core.GetDB()
 end
 
+local function CreateTabard(row)
+    local tabard = {}
+
+    for layer, drawLayer in ipairs(TABARD_LAYERS) do
+        for part = 1, 2 do
+            for side = 1, 2 do
+                local texture = row:CreateTexture(nil, drawLayer)
+                texture:SetWidth(TABARD_WIDTH)
+                texture:SetHeight(part == 1 and TABARD_UPPER_HEIGHT or TABARD_LOWER_HEIGHT)
+                texture:SetPoint("TOPLEFT", row.icon, "TOPLEFT",
+                    side == 1 and 0 or TABARD_WIDTH,
+                    part == 1 and 0 or -TABARD_UPPER_HEIGHT)
+                if side == 1 then
+                    texture:SetTexCoord(0.5, 1, 0, 1)
+                else
+                    texture:SetTexCoord(1, 0.5, 0, 1)
+                end
+                texture.file = (layer - 1) * 2 + part
+                table.insert(tabard, texture)
+            end
+        end
+    end
+
+    return tabard
+end
+
+-- The Guild House shows the guild's tabard; without a tabard design it keeps the normal icon.
+local function UpdateRowIcon(row)
+    local location = row.location
+    row.icon:SetTexture(location.data.icon)
+
+    local files = {}
+    if TravelersRecall.Core.IsGuildHouseLocation(location.data) then
+        files = { GetGuildTabardFileNames() }
+    end
+
+    local hasTabard = files[1] and files[2] and files[3] and files[4] and files[5] and files[6]
+    if hasTabard then
+        row.tabard = row.tabard or CreateTabard(row)
+        row.icon:Hide()
+    else
+        row.icon:Show()
+    end
+
+    for _, texture in ipairs(row.tabard or {}) do
+        if hasTabard then
+            texture:SetTexture(files[texture.file])
+            texture:Show()
+        else
+            texture:Hide()
+        end
+    end
+end
+
 -- Name colour, status text and icon shading for one location row.
 local function ApplyRowState(row)
     local location = row.location
@@ -141,6 +204,10 @@ local function ApplyRowState(row)
 
     row.icon:SetDesaturated(not available)
     row.icon:SetAlpha(available and 1 or 0.6)
+    for _, texture in ipairs(row.tabard or {}) do
+        texture:SetDesaturated(not available)
+        texture:SetAlpha(available and 1 or 0.6)
+    end
 
     local changed = row.available ~= nil and row.available ~= available
     row.available = available
@@ -161,6 +228,8 @@ local function ShowRowTooltip(row)
 
     if isFriend then
         GameTooltip:AddLine("Teleports you to your targeted party member.", 0.7, 0.7, 0.7, true)
+    elseif core.IsGuildHouseLocation(location.data) then
+        GameTooltip:AddLine("Teleports you to your guild house.", 0.7, 0.7, 0.7, true)
     else
         local zone = location.info.zone
         if zone and location.info.capital then
@@ -180,7 +249,7 @@ local function ShowRowTooltip(row)
 
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("Click to teleport.", 0.5, 0.5, 0.5)
-    if not isFriend then
+    if not core.IsPinnedLocation(location.data) then
         if GetDB().favourites[location.id] then
             GameTooltip:AddLine("Right-click to remove from favourites.", 0.5, 0.5, 0.5)
         else
@@ -200,8 +269,8 @@ local function CreateRow(content)
     row:SetHighlightTexture(HIGHLIGHT_TEXTURE, "ADD")
 
     row.icon = row:CreateTexture(nil, "ARTWORK")
-    row.icon:SetWidth(18)
-    row.icon:SetHeight(18)
+    row.icon:SetWidth(ICON_SIZE)
+    row.icon:SetHeight(ICON_SIZE)
     row.icon:SetPoint("LEFT", row, "LEFT", 6, 0)
 
     row.favourite = row:CreateTexture(nil, "OVERLAY")
@@ -226,7 +295,7 @@ local function CreateRow(content)
         end
 
         if button == "RightButton" then
-            if TravelersRecall.Core.IsFriendLocation(location.data) then
+            if TravelersRecall.Core.IsPinnedLocation(location.data) then
                 return
             end
 
@@ -296,6 +365,7 @@ local function BuildEntries()
     local db = GetDB()
 
     local friendLocations = {}
+    local guildHouseLocations = {}
     local favouriteLocations = {}
     local otherLocations = {}
     local groups = {}
@@ -322,6 +392,8 @@ local function BuildEntries()
 
             if core.IsFriendLocation(locationData) then
                 table.insert(friendLocations, location)
+            elseif core.IsGuildHouseLocation(locationData) then
+                table.insert(guildHouseLocations, location)
             elseif db.favourites[id] then
                 table.insert(favouriteLocations, location)
             else
@@ -340,6 +412,9 @@ local function BuildEntries()
     local searching = (TravelersRecall.searchText or "") ~= ""
 
     for _, location in ipairs(friendLocations) do
+        table.insert(entries, { location = location })
+    end
+    for _, location in ipairs(guildHouseLocations) do
         table.insert(entries, { location = location })
     end
 
@@ -483,9 +558,9 @@ RefreshNow = function()
             row.location = location
             row.available = nil
             row.text:SetText(location.data.name)
-            row.icon:SetTexture(location.data.icon)
+            UpdateRowIcon(row)
 
-            if favourites[location.id] then
+            if favourites[location.id] and not TravelersRecall.Core.IsPinnedLocation(location.data) then
                 row.favourite:Show()
             else
                 row.favourite:Hide()

@@ -62,12 +62,17 @@ eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PARTY_MEMBERS_CHANGED")
 eventFrame:RegisterEvent("RAID_ROSTER_UPDATE")
 eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
+eventFrame:RegisterEvent("GUILDTABARD_UPDATE")
 eventFrame:SetScript("OnEvent", function(_, event, arg1)
     if event == "CHAT_MSG_SYSTEM" then
         HandleChatMessage(event, arg1)
     elseif event == "ADDON_LOADED" then
         if arg1 == "TravelersRecall" and TravelersRecall.UI and TravelersRecall.UI.ApplySettings then
             TravelersRecall.UI.ApplySettings()
+        end
+    elseif event == "GUILDTABARD_UPDATE" then
+        if TravelersRecall.UI and TravelersRecall.UI.RefreshLocations then
+            TravelersRecall.UI.RefreshLocations()
         end
     else
         HandleStateChange()
