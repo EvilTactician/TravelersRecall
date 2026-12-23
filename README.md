@@ -1,10 +1,10 @@
-# Traveler's Recall 1.3.1
+# Traveler's Recall 1.4.1
 
 <div align="center">
 
 ![Interface Version](https://img.shields.io/badge/Interface-30300-blue)
 ![WoW Version](https://img.shields.io/badge/WoW-3.3.5a-orange)
-[![Version](https://img.shields.io/badge/Version-1.3.1-green)](https://github.com/EvilTactician/TravelersRecall)
+[![Version](https://img.shields.io/badge/Version-1.4.1-green)](https://github.com/EvilTactician/TravelersRecall)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 **Progressive fast-travel system for AzerothCore.**
@@ -37,6 +37,7 @@ Players can browse their unlocked locations, search for destinations, and initia
 - Favourites: right-click a location to pin it to the top of the list
 - Cooldowns shown next to each location and counted down live; locations on cooldown are greyed out
 - Teleport to Friend is greyed out when you are not in a party, and hints when no party member is targeted
+- Guild House listed at the top next to Teleport to Friend, with your guild's tabard as its icon (requires a guild house from [mod-guildhouse](https://github.com/EvilTactician/mod-guildhouse) and the server module's Guild House location)
 - "Hide unavailable" filter
 - Search by location name, zone or region using the search bar at the top of the window
 - Optional DragonUI skin: when DragonUI is loaded the window uses its frame style automatically
@@ -110,6 +111,15 @@ Delete the TravelersRecall folder from /WoW Client/Interface/Addons and re-insta
 ---
 
 ## Changelog
+
+### December 23, 2026 — Version 1.4.1
+
+- Fixed cooldowns not showing after a teleport with a loading screen until the window was closed and opened again
+
+### December 23, 2026 — Version 1.4.0
+
+- Guild House is always listed at the top, below Teleport to Friend, in every sort order. It no longer needs to be a favourite
+- The Guild House icon is your guild's own tabard. Guilds without a tabard design keep the standard tabard icon
 
 ### November 19, 2026 — Version 1.3.1
 
