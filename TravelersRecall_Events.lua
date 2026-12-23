@@ -63,6 +63,7 @@ eventFrame:RegisterEvent("PARTY_MEMBERS_CHANGED")
 eventFrame:RegisterEvent("RAID_ROSTER_UPDATE")
 eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
 eventFrame:RegisterEvent("GUILDTABARD_UPDATE")
+eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 eventFrame:SetScript("OnEvent", function(_, event, arg1)
     if event == "CHAT_MSG_SYSTEM" then
         HandleChatMessage(event, arg1)
@@ -73,6 +74,12 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "GUILDTABARD_UPDATE" then
         if TravelersRecall.UI and TravelersRecall.UI.RefreshLocations then
             TravelersRecall.UI.RefreshLocations()
+        end
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        -- The server ignores commands sent during a loading screen, so the request made after a
+        -- teleport can get lost. Ask again; a closed window asks when it is opened.
+        if TravelersRecallFrame:IsShown() and TravelersRecall.Core and TravelersRecall.Core.ScheduleCooldownRequest then
+            TravelersRecall.Core.ScheduleCooldownRequest()
         end
     else
         HandleStateChange()
